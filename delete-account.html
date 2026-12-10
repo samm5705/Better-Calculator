@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delete Better Calculator Account</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0b1220;color:#e8eefb;font:16px system-ui;display:grid;place-items:center;padding:24px}.card{width:min(100%,480px);background:#121e32;border:1px solid #293a55;border-radius:18px;padding:28px}h1{font-size:1.5rem}p{line-height:1.55;color:#bdcbe0}label{display:block;margin:16px 0 6px}input,button{width:100%;padding:13px;border-radius:9px;font:inherit}input{border:1px solid #405371;background:#0b1526;color:white}button{margin-top:16px;border:0;background:#b83232;color:white;font-weight:700;cursor:pointer}button:disabled{opacity:.5}#status{min-height:1.5em;margin-top:14px;overflow-wrap:anywhere}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+</head>
+<body><main class="card">
+<h1>Delete your Better Calculator account</h1>
+<p>Sign in with your account email and password. You can then confirm permanent deletion of your account and saved calculator progress.</p>
+<form id="form">
+<label for="email">Account email</label><input id="email" type="email" autocomplete="username" required>
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
+<button id="signin">Sign in</button>
+</form>
+<div id="deleteArea" hidden>
+<p>Your account and saved calculator progress will be permanently deleted. This cannot be undone.</p>
+<button id="delete" type="button">Permanently delete my account</button>
+</div>
+<div id="status" role="status" aria-live="polite"></div>
+</main>
+<script>
+const client=window.supabase.createClient("https://fynorhtrsnefwesmshsm.supabase.co","sb_publishable_dOfl2sz7BPJMrp8x9yzXxQ_OnL9YpoG");
+const form=document.getElementById("form"),status=document.getElementById("status");
+const signin=document.getElementById("signin"),del=document.getElementById("delete");
+form.addEventListener("submit",async e=>{
+ e.preventDefault();signin.disabled=true;status.textContent="Signing in…";
+ try{
+  const {data,error}=await client.auth.signInWithPassword({
+   email:document.getElementById("email").value.trim(),
+   password:document.getElementById("password").value
+  });
+  if(error)throw error;
+  if(!data.session)throw new Error("No authenticated session was created.");
+  form.hidden=true;document.getElementById("deleteArea").hidden=false;
+  status.textContent="Signed in. Review the deletion information before confirming.";
+ }catch(e){status.textContent=e.message||"Sign-in failed.";signin.disabled=false;}
+});
+del.addEventListener("click",async()=>{
+ if(!confirm("Permanently delete this account and its saved calculator progress? This cannot be undone."))return;
+ del.disabled=true;status.textContent="Processing deletion…";
+ try{
+  const {error}=await client.functions.invoke("delete-account");
+  if(error)throw error;
+  await client.auth.signOut();
+  document.getElementById("deleteArea").hidden=true;
+  status.textContent="Your account deletion request was completed.";
+ }catch(e){status.textContent=e.message||"Deletion failed. Please try again.";del.disabled=false;}
+});
+</script>
+</body></html>
